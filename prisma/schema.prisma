@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id                     String        @id @default(cuid())
+  email                  String        @unique
+  password               String
+  displayName            String
+  baseCurrency           String        @default("USD")
+  taxRate                Float?
+  onboardingComplete     Boolean       @default(false)
+  occupationType         String?
+  country                String?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  transactions           Transaction[]
+  budgets                Budget[]
+  clients                Client[]
+  receipts               Receipt[]
+  voiceEntries           VoiceEntry[]
+  taxReserve             TaxReserve?
+  savingsGoals           SavingsGoal[]
+}
+
+model Transaction {
+  id                  String      @id @default(cuid())
+  userId              String
+  amount              Float
+  originalAmount      Float?
+  originalCurrency    String?
+  exchangeRate        Float?
+  type                String
+  categoryId          String
+  tag                 String
+  date                DateTime
+  note                String?
+  clientId            String?
+  receiptId           String?
+  voiceEntryId        String?
+  isRecurring         Boolean     @default(false)
+  recurrenceFrequency String?
+  isTaxDeductible     Boolean?
+  isPending           Boolean     @default(false)
+  aiSuggested         Boolean     @default(false)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category            Category    @relation(fields: [categoryId], references: [id])
+  client              Client?     @relation(fields: [clientId], references: [id])
+  receipt             Receipt?    @relation(fields: [receiptId], references: [id])
+  voiceEntry          VoiceEntry? @relation(fields: [voiceEntryId], references: [id])
+}
+
+model Category {
+  id                   String        @id @default(cuid())
+  name                 String
+  type                 String
+  icon                 String
+  color                String
+  isSystem             Boolean       @default(true)
+  userId               String?
+  typicalTag           String?
+  isTaxDeductibleHint  Boolean?
+  transactions         Transaction[]
+  budgets              Budget[]
+}
+
+model Budget {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  scope         String
+  categoryId    String?
+  monthlyLimit  Float
+  alertAt70     Boolean   @default(true)
+  alertAt90     Boolean   @default(true)
+  alertAt100    Boolean   @default(true)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category? @relation(fields: [categoryId], references: [id])
+}
+
+model Receipt {
+  id                     String        @id @default(cuid())
+  userId                 String
+  fileUrl                String
+  fileType               String
+  fileSizeKb             Int?
+  extractedMerchant      String?
+  extractedAmount        Float?
+  extractedCurrency      String?
+  extractedDate          DateTime?
+  extractedCategory      String?
+  extractedTag           String?
+  extractedTaxDeductible Boolean?
+  aiConfidenceScore      Float?
+  ocrRawText             String?
+  processingStatus       String        @default("pending")
+  transactionId          String?
+  createdAt              DateTime      @default(now())
+  user                   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions           Transaction[]
+}
+
+model VoiceEntry {
+  id                   String        @id @default(cuid())
+  userId               String
+  audioDurationSeconds Float?
+  rawTranscript        String?
+  parsedAmount         Float?
+  parsedCurrency       String?
+  parsedType           String?
+  parsedDate           DateTime?
+  parsedCategory       String?
+  parsedTag            String?
+  parsedClient         String?
+  aiConfidenceScore    Float?
+  transactionId        String?
+  createdAt            DateTime      @default(now())
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions         Transaction[]
+}
+
+model Client {
+  id           String        @id @default(cuid())
+  userId       String
+  name         String
+  type         String        @default("client")
+  isActive     Boolean       @default(true)
+  notes        String?
+  createdAt    DateTime      @default(now())
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+}
+
+model TaxReserve {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  taxRate          Float
+  estimatedOwedYtd Float    @default(0)
+  amountReserved   Float    @default(0)
+  reserveGap       Float    @default(0)
+  lastUpdated      DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SavingsGoal {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  targetAmount  Float
+  currentAmount Float     @default(0)
+  targetDate    DateTime?
+  isComplete    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
